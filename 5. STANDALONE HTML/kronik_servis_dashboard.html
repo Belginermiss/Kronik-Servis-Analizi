@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kronik Servis Analizi</title>
+    
+    <!-- External Libraries -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* Custom Styles - Pronet Theme */
+        :root {
+            --pronet-dark-blue: #16488B;
+            --pronet-orange: #EF7F28;
+            --pronet-bright-blue: #0082CD;
+            --pronet-light-blue: #D9ECF7;
+            --pronet-dark-blue-hover: #0F3566;
+            --pronet-header-dark: #0A1F3D;
+        }
+
+        body {
+            background: #ffffff;
+            min-height: 100vh;
+            padding: 15px 30px 25px 30px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container-fluid {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(22, 72, 139, 0.15);
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .bg-primary {
+            background: linear-gradient(135deg, var(--pronet-light-blue) 0%, var(--pronet-header-dark) 100%) !important;
+            border-radius: 20px 20px 0 0 !important;
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.06);
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            border-radius: 10px 10px 0 0 !important;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .table {
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .table th {
+            background: var(--pronet-dark-blue) !important;
+            color: white;
+            font-weight: 700;
+            border: none;
+            padding: 1rem;
+        }
+
+        .table tfoot th {
+            background: var(--pronet-dark-blue) !important;
+            color: white;
+            font-weight: 600;
+            border: none;
+            padding: 12px;
+        }
+
+        .table td {
+            padding: 12px;
+            vertical-align: middle;
+        }
+
+        .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 130, 205, 0.08);
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--pronet-dark-blue) 0%, var(--pronet-bright-blue) 100%);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--pronet-dark-blue-hover) 0%, var(--pronet-dark-blue) 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(22, 72, 139, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .form-select, .form-control {
+            border-radius: 8px;
+            border: 1px solid #ced4da;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+
+        .form-select:focus, .form-control:focus {
+            border-color: var(--pronet-bright-blue);
+            box-shadow: 0 0 0 0.2rem rgba(0, 130, 205, 0.25);
+        }
+
+        .percentage-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-align: center;
+            min-width: 40px;
+        }
+
+        .percentage-high {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .percentage-medium {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .percentage-low {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .percentage-zero {
+            background-color: #e2e3e5;
+            color: #6c757d;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, var(--pronet-dark-blue) 0%, var(--pronet-bright-blue) 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 25px rgba(22, 72, 139, 0.25);
+        }
+
+        .summary-card h3 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .summary-card p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-bottom: 0;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Insight Card Colors - Pronet Theme */
+        .bg-danger {
+            background: linear-gradient(135deg, #D32F2F 0%, #C62828 100%) !important;
+        }
+
+        .bg-success {
+            background: linear-gradient(135deg, #388E3C 0%, #2E7D32 100%) !important;
+        }
+
+        .bg-info {
+            background: linear-gradient(135deg, var(--pronet-bright-blue) 0%, var(--pronet-dark-blue) 100%) !important;
+        }
+
+        canvas {
+            max-height: 400px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .container {
+            padding-left: 2rem;
+            padding-right: 2rem;
+        }
+
+        #results {
+            padding: 2rem;
+        }
+
+        #loading, #errorMessage {
+            margin: 2rem;
+        }
+
+        .kpi-card {
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            transition: all 0.3s ease;
+            animation: countUp 0.8s ease-out;
+        }
+
+        .trend-sparkline {
+            height: 30px;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+
+        .nav-tabs {
+            border-bottom: 2px solid #E0E0E0;
+            margin-bottom: 0;
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            border-radius: 12px 12px 0 0;
+            margin-right: 8px;
+            padding: 12px 24px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-tabs .nav-link.active {
+            background-color: #16488B;
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(22, 72, 139, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .nav-tabs .nav-link:hover:not(.active) {
+            background: rgba(74, 20, 140, 0.1);
+            border: none;
+            color: #4A148C;
+            transform: translateY(-1px);
+        }
+
+        .tab-content {
+            padding: 2rem;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        @keyframes countUp {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px 15px 15px 15px;
+            }
+            
+            .container-fluid {
+                border-radius: 15px;
+            }
+            
+            .container {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+        }
+
+        @media (min-width: 1600px) {
+            .container-fluid {
+                max-width: 1200px;
+            }
+        }
+
+        @media (min-width: 1920px) {
+            .container-fluid {
+                max-width: 1300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="row bg-primary text-white py-4 mb-4">
+            <div class="col-12">
+                <div class="container">
+                    <div class="d-flex align-items-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="flex-grow-1">
+                                <h1 class="mb-2" style="font-size: 2rem; font-weight: 600;">
+                                    Kronik Servis Analizi
+                                </h1>
+                                <p class="mb-2" style="font-size: 1.1rem; opacity: 0.95;">
+                                    Montaj ve Servis Sonrası Tekrar Servis Oranları
+                                </p>
+                                <p class="mb-0" style="font-size: 0.95rem; opacity: 0.9;">
+                                    <i class="fas fa-database me-2"></i>
+                                    <span id="lastUpdateInfo"></span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button onclick="exportToExcel()" class="btn btn-light btn-sm" style="width: 45px; height: 45px; padding: 0; border-radius: 8px;" title="Excel'e Aktar">
+                                <i class="fas fa-file-excel" style="font-size: 22px; color: #217346;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="container mb-4">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>
+                        Filtreler
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-end">
+                        <div class="col-md-4 mb-3">
+                            <label for="cityFilter" class="form-label">
+                                <i class="fas fa-map-marked-alt me-1"></i>
+                                Bölge
+                            </label>
+                            <select class="form-select" id="cityFilter">
+                                <option value="all">Tüm Bölgeler</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="productFilter" class="form-label">
+                                <i class="fas fa-layer-group me-1"></i>
+                                Ürün Grupları
+                            </label>
+                            <select class="form-select" id="productFilter">
+                                <option value="all">Tüm Ürünler</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <button class="btn btn-primary w-100" onclick="loadData()">
+                                <i class="fas fa-search me-2"></i>
+                                Analiz Et
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loading" class="text-center py-5" style="display: none;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Yükleniyor...</span>
+            </div>
+            <p class="mt-3">Veriler yükleniyor...</p>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="container" style="display: none;">
+            <!-- Summary Cards -->
+            <div class="row mb-4" id="summaryCards">
+                <!-- Summary cards will be populated here -->
+            </div>
+
+            <!-- Auto Insights Cards -->
+            <div class="row mb-4" id="insightsCards">
+                <!-- Auto insights will be populated here -->
+            </div>
+
+            <!-- Tabbed Data Analysis -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <ul class="nav nav-tabs card-header-tabs" id="dataTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="yeni-musteri-tab" data-bs-toggle="tab" data-bs-target="#yeniMusteri" type="button" role="tab" onclick="switchAnalysisType('yeni')">
+                                <i class="fas fa-user-plus me-2"></i>Yeni Müşteri
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="mevcut-musteri-tab" data-bs-toggle="tab" data-bs-target="#mevcutMusteri" type="button" role="tab" onclick="switchAnalysisType('mevcut')">
+                                <i class="fas fa-user-check me-2"></i>Mevcut Müşteri
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body">
+                    <div class="tab-content" id="dataTabContent">
+                        <!-- Yeni Müşteri Tab -->
+                        <div class="tab-pane fade show active" id="yeniMusteri" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover" id="dataTable">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Period</th>
+                                            <th>Montaj Adeti</th>
+                                            <th style="background-color: #EF7F28; color: white;">F3M</th>
+                                            <th>1. Ay</th>
+                                            <th>2. Ay</th>
+                                            <th>3. Ay</th>
+                                            <th>4. Ay</th>
+                                            <th>5. Ay</th>
+                                            <th>6. Ay</th>
+                                            <th>7. Ay</th>
+                                            <th>8. Ay</th>
+                                            <th>9. Ay</th>
+                                            <th>10. Ay</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dataTableBody">
+                                        <!-- Data will be populated here -->
+                                    </tbody>
+                                    <tfoot class="table-dark">
+                                        <tr id="dataTableFooter">
+                                            <th>Genel Toplam</th>
+                                            <th id="totalMontaj">-</th>
+                                            <th id="totalF3M">-</th>
+                                            <th id="total1Ay">-</th>
+                                            <th id="total2Ay">-</th>
+                                            <th id="total3Ay">-</th>
+                                            <th id="total4Ay">-</th>
+                                            <th id="total5Ay">-</th>
+                                            <th id="total6Ay">-</th>
+                                            <th id="total7Ay">-</th>
+                                            <th id="total8Ay">-</th>
+                                            <th id="total9Ay">-</th>
+                                            <th id="total10Ay">-</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- Mevcut Müşteri Tab -->
+                        <div class="tab-pane fade" id="mevcutMusteri" role="tabpanel">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover" id="mevcutMusteriTable">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Period</th>
+                                            <th>İlk Servis Adeti</th>
+                                            <th style="background-color: #EF7F28; color: white;">F3M</th>
+                                            <th>1. Ay</th>
+                                            <th>2. Ay</th>
+                                            <th>3. Ay</th>
+                                            <th>4. Ay</th>
+                                            <th>5. Ay</th>
+                                            <th>6. Ay</th>
+                                            <th>7. Ay</th>
+                                            <th>8. Ay</th>
+                                            <th>9. Ay</th>
+                                            <th>10. Ay</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="mevcutMusteriTableBody">
+                                        <!-- Data will be populated here -->
+                                    </tbody>
+                                    <tfoot class="table-dark">
+                                        <tr id="mevcutMusteriTableFooter">
+                                            <th>Genel Toplam</th>
+                                            <th id="totalIlkServis">-</th>
+                                            <th id="totalF3MMevcut">-</th>
+                                            <th id="totalMevcut1Ay">-</th>
+                                            <th id="totalMevcut2Ay">-</th>
+                                            <th id="totalMevcut3Ay">-</th>
+                                            <th id="totalMevcut4Ay">-</th>
+                                            <th id="totalMevcut5Ay">-</th>
+                                            <th id="totalMevcut6Ay">-</th>
+                                            <th id="totalMevcut7Ay">-</th>
+                                            <th id="totalMevcut8Ay">-</th>
+                                            <th id="totalMevcut9Ay">-</th>
+                                            <th id="totalMevcut10Ay">-</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Criteria Information Card -->
+            <div class="card mb-4" style="border-left: 4px solid #0082CD; background: linear-gradient(135deg, #E6F3FA 0%, #F0F8FF 100%);">
+                <div class="card-body">
+                    <h5 class="mb-3" style="color: #16488B; font-weight: 600;">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Analiz Kriterleri
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <h6 style="color: #0082CD; font-weight: 600;">
+                                <i class="fas fa-user-plus me-2"></i>Yeni Müşteri Kriterleri
+                            </h6>
+                            <ul class="mb-0" style="line-height: 1.8; font-size: 14px;">
+                                <li><strong>Kategori:</strong> 2-Montaj</li>
+                                <li><strong>Servis Nedeni:</strong> N-Montaj</li>
+                                <li><strong>Aşama:</strong> Form Geldi</li>
+                                <li><strong>Segment:</strong> MicroSME, MacroSME, Residential</li>
+                                <li><strong>Tekrar Servis Nedenleri:</strong> N-AHM Haberleşme Sorunu, N-Asılsız Alarm, N-Bakım Yapılacak, N-Cihaz Yer Değişimi, N-Dedektör Arızası, N-Dedektör Haberleşme Problemi, N-Dedektör Pil Arızası, N-Eğitim, N-Kamera, N-Kameram Arıza, N-Kameram Cihaz Arızası, N-Kameram Pro Arıza, N-Panel Akü Arızası, N-Panel/Şifre Paneli Arızası, N-Programlama, N-Siren Arızası</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <h6 style="color: #0082CD; font-weight: 600;">
+                                <i class="fas fa-user-check me-2"></i>Mevcut Müşteri Kriterleri
+                            </h6>
+                            <ul class="mb-0" style="line-height: 1.8; font-size: 14px;">
+                                <li><strong>Kategori:</strong> 2-Montaj ve 7-Söküm Hariç</li>
+                                <li><strong>Aşama:</strong> Form Geldi</li>
+                                <li><strong>Segment:</strong> MicroSME, MacroSME, Residential</li>
+                                <li><strong>Tekrar Servis Nedenleri:</strong> N-AHM Haberleşme Sorunu, N-Asılsız Alarm, N-Bakım Yapılacak, N-Cihaz Yer Değişimi, N-Dedektör Arızası, N-Dedektör Haberleşme Problemi, N-Dedektör Pil Arızası, N-Eğitim, N-Kamera, N-Kameram Arıza, N-Kameram Cihaz Arızası, N-Kameram Pro Arıza, N-Panel Akü Arızası, N-Panel/Şifre Paneli Arızası, N-Programlama, N-Siren Arızası</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="alert alert-danger" style="display: none;">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span id="errorText"></span>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // EMBEDDED JAVASCRIPT - Full script.js content would go here
+        // Due to length constraints, I'll include the essential parts
+        
+        let currentData = [];
+        let currentAnalysisType = 'yeni';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // API'ye bağlanmayı dene, başarısız olursa sessizce devam et
+            loadLastUpdate();
+            loadCities();
+            loadProducts();
+            
+            // İlk yükleme yapmaya çalışma, kullanıcı JSON yükleyecek veya "Analiz Et" butonuna basacak
+            // loadData();
+            
+            // Başlangıç mesajı göster
+            setTimeout(() => {
+                const lastUpdateInfoElement = document.getElementById('lastUpdateInfo');
+                if (lastUpdateInfoElement) {
+                    const lastUpdateInfo = lastUpdateInfoElement.innerHTML;
+                    if (lastUpdateInfo && lastUpdateInfo.includes('Offline Mod')) {
+                        // Offline modda başlangıç talimatı göster
+                        showOfflineWelcome();
+                    }
+                }
+            }, 500);
+        });
+        
+        function showOfflineWelcome() {
+            // Offline mesajını gösterme - mail için gereksiz
+            console.log('Offline mod mesajı devre dışı (embedded data kullanılıyor)');
+        }
+        
+        async function loadLastUpdate() {
+            try {
+                const response = await fetch('/api/last-update');
+                if (!response.ok) throw new Error('API unavailable');
+                const data = await response.json();
+                if (data.success) {
+                    const lastUpdateInfo = document.getElementById('lastUpdateInfo');
+                    if (lastUpdateInfo) {
+                        lastUpdateInfo.innerHTML = 
+                            `Son veri güncelleme tarihi: <strong>${data.last_update}</strong>`;
+                    }
+                }
+            } catch (error) {
+                // Offline mod - sessizce devam et
+                console.log('📱 Offline Mod: Backend bağlantısı yok');
+                // Embedded data varsa tarihi oradan al
+                if (window.EMBEDDED_DASHBOARD_DATA && window.EMBEDDED_DASHBOARD_DATA.generated_at) {
+                const lastUpdateInfo = document.getElementById('lastUpdateInfo');
+                if (lastUpdateInfo) {
+                        const genDate = new Date(window.EMBEDDED_DASHBOARD_DATA.generated_at);
+                    lastUpdateInfo.innerHTML = 
+                            `Son veri güncelleme tarihi: <strong>${genDate.toLocaleDateString('tr-TR')} ${genDate.toLocaleTimeString('tr-TR')}</strong>`;
+                    }
+                }
+            }
+        }
+        
+        function switchAnalysisType(type) {
+            currentAnalysisType = type;
+            
+            // Eğer fullImportedData varsa (kronikservis.json yüklenmişse)
+            if (window.fullImportedData) {
+                console.log('Tab değiştirildi:', type, '- Veri yeniden yükleniyor');
+                
+                // Yeni tab'a göre veriyi hazırla
+                let dataToUse, rawData;
+                if (type === 'yeni') {
+                    dataToUse = {
+                        monthly_data: window.fullImportedData.yeni_musteri.monthly_data,
+                        top_product_name: window.fullImportedData.yeni_musteri.summary.top_product_name,
+                        top_product_count: window.fullImportedData.yeni_musteri.summary.top_product_count,
+                        total_unique_montaj: window.fullImportedData.yeni_musteri.summary.total_unique_montaj
+                    };
+                    rawData = window.fullImportedData.yeni_musteri.raw_data;
+                } else {
+                    dataToUse = {
+                        monthly_data: window.fullImportedData.mevcut_musteri.monthly_data,
+                        top_product_name: window.fullImportedData.mevcut_musteri.summary.top_product_name,
+                        top_product_count: window.fullImportedData.mevcut_musteri.summary.top_product_count,
+                        total_ilk_servis: window.fullImportedData.mevcut_musteri.summary.total_ilk_servis
+                    };
+                    rawData = window.fullImportedData.mevcut_musteri.raw_data;
+                }
+                
+                // Veriyi güncelle
+                currentData = dataToUse;
+                window.currentRawData = rawData;
+                
+                // Hata mesajlarını gizle
+                hideError();
+                
+                // Verileri görüntüle
+                if (type === 'yeni') {
+                    displayResults(dataToUse);
+                    if (dataToUse.monthly_data) {
+                        displayAutoInsights(dataToUse.monthly_data, dataToUse.top_product_name, dataToUse.top_product_count, 'yeni');
+                    }
+                } else {
+                    displayMevcutMusteriResults(dataToUse);
+                    if (dataToUse.monthly_data) {
+                        displayAutoInsights(dataToUse.monthly_data, dataToUse.top_product_name, dataToUse.top_product_count, 'mevcut');
+                    }
+                }
+            }
+            // Offline modda - eğer currentData varsa göster, yoksa API'ye git
+            else if (currentData && currentData.monthly_data) {
+                // Zaten yüklenmiş veri var, sadece tab değiştir
+                console.log('Tab değiştirildi:', type, '- Kullanıcı JSON yüklemeli');
+            } else {
+                // Online modda API'ye git
+                loadData();
+            }
+        }
+        
+        async function loadCities() {
+            try {
+                const response = await fetch('/api/cities');
+                if (!response.ok) throw new Error('API unavailable');
+                const data = await response.json();
+                const regions = data.cities || [];
+                const citySelect = document.getElementById('cityFilter');
+                if (citySelect) {
+                    citySelect.innerHTML = '<option value="all">Tüm Bölgeler</option>';
+                    regions.forEach(region => {
+                        const option = document.createElement('option');
+                        option.value = region.id;
+                        option.textContent = region.name;
+                        citySelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                // Offline mod - varsayılan bölgeleri yükle
+                console.log('📱 Offline Mod: Varsayılan bölgeler yükleniyor');
+                const citySelect = document.getElementById('cityFilter');
+                if (citySelect) {
+                    const defaultRegions = [
+                        {id: 'istanbul_avrupa', name: 'İstanbul - Avrupa'},
+                        {id: 'istanbul_anadolu', name: 'İstanbul - Anadolu'},
+                        {id: 'trakya', name: 'Trakya'},
+                        {id: 'marmara', name: 'Marmara'},
+                        {id: 'ege', name: 'Ege'},
+                        {id: 'akdeniz', name: 'Akdeniz'},
+                        {id: 'ic_anadolu', name: 'İç Anadolu'},
+                        {id: 'karadeniz', name: 'Karadeniz'},
+                        {id: 'dogu_anadolu', name: 'Doğu Anadolu'},
+                        {id: 'guneydogu_anadolu', name: 'Güneydoğu Anadolu'}
+                    ];
+                    citySelect.innerHTML = '<option value="all">Tüm Bölgeler</option>';
+                    defaultRegions.forEach(region => {
+                        const option = document.createElement('option');
+                        option.value = region.id;
+                        option.textContent = region.name;
+                        citySelect.appendChild(option);
+                    });
+                }
+            }
+        }
+        
+        async function loadProducts() {
+            try {
+                const response = await fetch('/api/products');
+                if (!response.ok) throw new Error('API unavailable');
+                const data = await response.json();
+                const productGroups = data.product_groups || [];
+                const productSelect = document.getElementById('productFilter');
+                if (productSelect) {
+                    productSelect.innerHTML = '<option value="all">Tüm Ürünler</option>';
+                    // Ürün gruplarını dropdown'a ekle
+                    productGroups.forEach(group => {
+                        const option = document.createElement('option');
+                        option.value = group.group_name;
+                        option.textContent = group.group_name;
+                        productSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                // Offline mod - varsayılan ürün gruplarını yükle
+                console.log('📱 Offline Mod: Varsayılan ürün grupları yükleniyor');
+                const productSelect = document.getElementById('productFilter');
+                if (productSelect) {
+                    const defaultProductGroups = [
+                        'GE-DSC',
+                        'CLIMAX-IQ',
+                        'Kamera'
+                    ];
+                    productSelect.innerHTML = '<option value="all">Tüm Ürünler</option>';
+                    defaultProductGroups.forEach(group => {
+                        const option = document.createElement('option');
+                        option.value = group;
+                        option.textContent = group;
+                        productSelect.appendChild(option);
+                    });
+                }
+            }
+        }
+        
+        async function loadData() {
+            // Eğer embedded data varsa, onu kullan (offline mod)
+            if (window.EMBEDDED_DASHBOARD_DATA && window.EMBEDDED_DASHBOARD_DATA.filters) {
+                console.log('[INFO] Embedded data kullanılıyor (offline mod)');
+                loadDataFromEmbedded();
+                return;
+            }
+            
+            // Online mod - API'den çek
+            const cityFilter = document.getElementById('cityFilter').value;
+            const productFilter = document.getElementById('productFilter').value;
+            
+            showLoading();
+            hideError();
+            
+            try {
+                const params = new URLSearchParams();
+                if (cityFilter !== 'all') params.append('city', cityFilter);
+                if (productFilter !== 'all') params.append('product', productFilter);
+                
+                const endpoint = currentAnalysisType === 'yeni' 
+                    ? '/api/montaj-analysis' 
+                    : '/api/mevcut-musteri-analysis';
+                
+                const response = await fetch(`${endpoint}?${params}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                currentData = data;
+                
+                if (currentAnalysisType === 'yeni') {
+                    displayResults(data);
+                    if (data.monthly_data) {
+                        displayAutoInsights(data.monthly_data, data.top_product_name, data.top_product_count, 'yeni');
+                    }
+                } else {
+                    displayMevcutMusteriResults(data);
+                    if (data.monthly_data) {
+                        displayAutoInsights(data.monthly_data, data.top_product_name, data.top_product_count, 'mevcut');
+                    }
+                }
+                
+                hideLoading();
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                hideLoading();
+                showError('Veriler yüklenirken hata oluştu: ' + error.message);
+            }
+        }
+        
+        function displayResults(data) {
+            if (data && data.monthly_data && Array.isArray(data.monthly_data)) {
+                if (data.monthly_data.length === 0) {
+                    showError('Seçilen kriterlere uygun veri bulunamadı.');
+                    return;
+                }
+                displaySummaryCards(data.monthly_data, data.total_unique_montaj, data.taseron_f3m_stats, data.bolge_f3m_stats);
+                displayDataTable(data.monthly_data);
+                
+                // Display insights
+                if (data.top_product_name) {
+                    displayAutoInsights(data.monthly_data, data.top_product_name, data.top_product_count, data.top_product_percentage, 'yeni');
+                }
+            }
+            
+            const resultsDiv = document.getElementById('results');
+            if (resultsDiv) {
+                resultsDiv.style.display = 'block';
+                resultsDiv.classList.add('fade-in');
+            }
+        }
+        
+        function displaySummaryCards(data, totalUniqueMontaj = null, taseronStats = null, bolgeStats = null) {
+            const summaryCards = document.getElementById('summaryCards');
+            if (!summaryCards) return;
+            
+            // Taşeron ve bölge verilerini global değişkende sakla
+            window.currentTaseronStats = taseronStats;
+            window.currentBolgeStats = bolgeStats;
+            
+            const totalMontaj = totalUniqueMontaj !== null ? totalUniqueMontaj : data.reduce((sum, item) => sum + item.montaj_count, 0);
+            const totalMonths = data.length;
+            
+            // Calculate F3M (First 3 Months average)
+            const totalF3MServices = data.reduce((sum, item) => {
+                let f3mTotal = 0;
+                for (let i = 1; i <= 3; i++) {
+                    const ayKey = `${i}. Ay`;
+                    if (item.ay_sonuclari[ayKey]) {
+                        f3mTotal += item.ay_sonuclari[ayKey].service_count || 0;
+                    }
+                }
+                return sum + f3mTotal;
+            }, 0);
+            const avgF3M = totalMontaj > 0 ? ((totalF3MServices / totalMontaj) * 100).toFixed(1) : 0;
+            
+            summaryCards.innerHTML = `
+                <div class="col-md-4">
+                    <div class="summary-card kpi-card" onclick="showTaseronF3MModal('yeni')" style="cursor: pointer;">
+                        <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-users"></i></h3>
+                        <p><i class="fas fa-chart-bar me-2"></i>Ekip Bazında F3M Oranı</p>
+                        <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="summary-card kpi-card" onclick="showBolgeF3MModal('yeni')" style="cursor: pointer;">
+                        <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-map-marker-alt"></i></h3>
+                        <p><i class="fas fa-chart-bar me-2"></i>Bölge Bazında F3M Oranı</p>
+                        <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="summary-card kpi-card">
+                        <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-chart-line"></i></h3>
+                        <p><i class="fas fa-percentage me-2"></i>F3M Ortalama Oran</p>
+                        <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">${avgF3M}%</small>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function displayDataTable(data) {
+            const tbody = document.getElementById('dataTableBody');
+            if (!tbody) return;
+            
+            tbody.innerHTML = '';
+            
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                let rowHTML = `<td><strong>${item.month_code}</strong></td>`;
+                rowHTML += `<td><strong>${item.montaj_count.toLocaleString()}</strong></td>`;
+                
+                // Calculate F3M (First 3 Months total)
+                let f3mServiceCount = 0;
+                for (let i = 1; i <= 3; i++) {
+                    const ayKey = `${i}. Ay`;
+                    const ayData = item.ay_sonuclari[ayKey];
+                    if (ayData) {
+                        f3mServiceCount += ayData.service_count || 0;
+                    }
+                }
+                const f3mPercentage = item.montaj_count > 0 ? ((f3mServiceCount / item.montaj_count) * 100).toFixed(1) : 0;
+                const f3mBadgeClass = getPercentageBadgeClass(parseFloat(f3mPercentage));
+                rowHTML += `<td><span class="percentage-badge ${f3mBadgeClass}">${f3mPercentage}%</span><small class="d-block text-muted mt-1">${f3mServiceCount}</small></td>`;
+                
+                for (let i = 1; i <= 10; i++) {
+                    const ayKey = `${i}. Ay`;
+                    const ayData = item.ay_sonuclari[ayKey];
+                    
+                    if (ayData && ayData.percentage > 0) {
+                        const badgeClass = getPercentageBadgeClass(ayData.percentage);
+                        rowHTML += `
+                            <td>
+                                <span class="percentage-badge ${badgeClass}">${ayData.percentage}%</span>
+                                <small class="d-block text-muted mt-1">${ayData.service_count || 0}</small>
+                            </td>`;
+                    } else {
+                        rowHTML += '<td><span class="percentage-badge percentage-zero">0%</span></td>';
+                    }
+                }
+                
+                row.innerHTML = rowHTML;
+                tbody.appendChild(row);
+            });
+            
+            // Calculate and display totals
+            calculateYeniMusteriTotals(data);
+        }
+        
+        function calculateYeniMusteriTotals(data) {
+            let totalMontaj = 0;
+            let totalF3MPercent = 0;
+            let totalF3MCount = 0;
+            let totalF3MService = 0;
+            let monthTotals = Array(10).fill(0);
+            let monthCounts = Array(10).fill(0);
+            let monthServiceCounts = Array(10).fill(0);
+            
+            data.forEach(item => {
+                totalMontaj += item.montaj_count;
+                
+                // F3M calculation
+                for (let i = 1; i <= 3; i++) {
+                    const ayKey = `${i}. Ay`;
+                    const ayData = item.ay_sonuclari[ayKey];
+                    if (ayData) {
+                        totalF3MService += ayData.service_count || 0;
+                    }
+                }
+                
+                // Monthly totals
+                for (let i = 1; i <= 10; i++) {
+                    const ayKey = `${i}. Ay`;
+                    const ayData = item.ay_sonuclari[ayKey];
+                    if (ayData && ayData.percentage > 0) {
+                        monthTotals[i-1] += ayData.percentage;
+                        monthCounts[i-1]++;
+                        monthServiceCounts[i-1] += ayData.service_count || 0;
+                    }
+                }
+            });
+            
+            // Update footer
+            const totalMontajEl = document.getElementById('totalMontaj');
+            if (totalMontajEl) totalMontajEl.innerHTML = `<strong>${totalMontaj.toLocaleString()}</strong>`;
+            
+            const avgF3M = totalMontaj > 0 ? ((totalF3MService / totalMontaj) * 100).toFixed(1) : 0;
+            const totalF3MEl = document.getElementById('totalF3M');
+            if (totalF3MEl) totalF3MEl.innerHTML = `<strong>${avgF3M}%</strong><br><small>(${totalF3MService})</small>`;
+            
+            for (let i = 0; i < 10; i++) {
+                const avgPercent = monthCounts[i] > 0 ? (monthTotals[i] / monthCounts[i]).toFixed(1) : 0;
+                const totalEl = document.getElementById(`total${i+1}Ay`);
+                if (totalEl) totalEl.innerHTML = `<strong>${avgPercent}%</strong><br><small>(${monthServiceCounts[i]})</small>`;
+            }
+        }
+        
+        function getPercentageBadgeClass(percentage) {
+            if (percentage >= 10) return 'percentage-high';
+            if (percentage > 4 && percentage < 10) return 'percentage-medium';
+            if (percentage > 0 && percentage <= 4) return 'percentage-low';
+            return 'percentage-zero';
+        }
+        
+        function displayAutoInsights(data, topProductName, topProductCount, topProductPercentage, analysisType = 'yeni') {
+            const insightsCards = document.getElementById('insightsCards');
+            if (!insightsCards) return;
+            
+            const insights = calculateInsights(data, analysisType);
+            
+            let performanceText = insights.performance;
+            if (topProductName && topProductName !== 'Veri Yok') {
+                performanceText = `En çok tekrar: <strong>${topProductName}</strong> (${topProductPercentage}%)`;
+            }
+            
+            insightsCards.innerHTML = `
+                <div class="col-md-6">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                En Yüksek Oran
+                            </h5>
+                            <p class="card-text">${insights.highestRate}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="fas fa-box me-2"></i>
+                                En Çok Tekrar Servis (Ürün)
+                            </h5>
+                            <p class="card-text">${performanceText}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function calculateInsights(data, analysisType = 'yeni') {
+            let highestRate = 0;
+            let highestMonth = '';
+            
+            data.forEach(item => {
+                const firstMonth = item.ay_sonuclari['1. Ay'];
+                if (firstMonth && firstMonth.percentage > highestRate) {
+                    highestRate = firstMonth.percentage;
+                    highestMonth = item.month_code || item.month;
+                }
+            });
+            
+            const firstMonthRates = data.map(item => {
+                const firstMonth = item.ay_sonuclari['1. Ay'];
+                return firstMonth ? firstMonth.percentage : 0;
+            });
+            
+            const recent3Months = firstMonthRates.slice(-3);
+            const previous3Months = firstMonthRates.slice(-6, -3);
+            
+            const recentAvg = recent3Months.reduce((a, b) => a + b, 0) / recent3Months.length;
+            const previousAvg = previous3Months.reduce((a, b) => a + b, 0) / previous3Months.length;
+            const trendChange = recentAvg - previousAvg;
+            
+            const trendText = trendChange > 0 ? 
+                `Son 3 ayda %${trendChange.toFixed(1)} arttı` : 
+                `Son 3 ayda %${Math.abs(trendChange).toFixed(1)} azaldı`;
+            
+            const avgRate = firstMonthRates.reduce((a, b) => a + b, 0) / firstMonthRates.length;
+            const performanceText = avgRate < 10 ? 
+                'Mükemmel performans! Oran %10\'un altında' : 
+                avgRate < 15 ? 
+                'İyi performans, iyileştirme alanı var' : 
+                'Dikkat! Oran yüksek, acil müdahale gerekli';
+            
+            return {
+                highestRate: `${highestMonth} ayında %${highestRate.toFixed(1)}`,
+                trendAnalysis: trendText,
+                performance: performanceText
+            };
+        }
+        
+        function displayMevcutMusteriResults(data) {
+            if (data && data.monthly_data && Array.isArray(data.monthly_data)) {
+                if (data.monthly_data.length === 0) {
+                    showError('Seçilen kriterlere uygun veri bulunamadı.');
+                    return;
+                }
+                displayMevcutMusteriSummaryCards(data.monthly_data, data.taseron_f3m_stats, data.bolge_f3m_stats);
+                displayMevcutMusteriTable(data.monthly_data);
+                
+                // Display insights
+                if (data.top_product_name) {
+                    displayAutoInsights(data.monthly_data, data.top_product_name, data.top_product_count, data.top_product_percentage, 'mevcut');
+                }
+            }
+            
+            const resultsDiv = document.getElementById('results');
+            if (resultsDiv) {
+                resultsDiv.style.display = 'block';
+                resultsDiv.classList.add('fade-in');
+            }
+        }
+        
+        function displayMevcutMusteriSummaryCards(data, taseronStats = null, bolgeStats = null) {
+            const summaryCards = document.getElementById('summaryCards');
+            if (!summaryCards) return;
+            
+            // Taşeron ve bölge verilerini global değişkende sakla
+            window.currentTaseronStats = taseronStats;
+            window.currentBolgeStats = bolgeStats;
+            
+            const totalIlkServis = data.reduce((sum, item) => sum + item.ilk_servis_adeti, 0);
+            const totalMonths = data.length;
+            
+            // Calculate F3M (First 3 Months average)
+            const totalF3MServices = data.reduce((sum, item) => {
+                let f3mTotal = 0;
+                for (let i = 1; i <= 3; i++) {
+                    const ayKey = `${i}. Ay`;
+                    if (item.ay_sonuclari[ayKey]) {
+                        f3mTotal += item.ay_sonuclari[ayKey].count || 0;
+                    }
+                }
+                return sum + f3mTotal;
+            }, 0);
+            const avgF3M = totalIlkServis > 0 ? ((totalF3MServices / totalIlkServis) * 100).toFixed(1) : 0;
+            
+            summaryCards.innerHTML = `
+                <div class="col-md-4">
+                    <div class="summary-card kpi-card" onclick="showTaseronF3MModal('mevcut')" style="cursor: pointer;">
+                        <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-users"></i></h3>
+                        <p><i class="fas fa-chart-bar me-2"></i>Ekip Bazında F3M Oranı</p>
+                        <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="summary-card kpi-card" onclick="showBolgeF3MModal('mevcut')" style="cursor: pointer;">
+                        <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-map-marker-alt"></i></h3>
+                        <p><i class="fas fa-chart-bar me-2"></i>Bölge Bazında F3M Oranı</p>
+                        <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="summary-card kpi-card">
+                        <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-chart-line"></i></h3>
+                        <p><i class="fas fa-percentage me-2"></i>F3M Ortalama Oran</p>
+                        <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">${avgF3M}%</small>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function displayMevcutMusteriTable(data) {
+            const tableBody = document.getElementById('mevcutMusteriTableBody');
+            if (!tableBody) return;
+            
+            tableBody.innerHTML = '';
+            
+            data.forEach(item => {
+                const row = document.createElement('tr');
+                let rowHTML = `<td><strong>${item.month_code}</strong></td>`;
+                rowHTML += `<td><strong>${item.ilk_servis_adeti.toLocaleString()}</strong></td>`;
+                
+                // Calculate F3M (First 3 Months total)
+                let f3mServiceCount = 0;
+                for (let i = 1; i <= 3; i++) {
+                    const ayKey = `${i}. Ay`;
+                    const ayData = item.ay_sonuclari[ayKey];
+                    if (ayData) {
+                        f3mServiceCount += ayData.count || 0;
+                    }
+                }
+                const f3mPercentage = item.ilk_servis_adeti > 0 ? ((f3mServiceCount / item.ilk_servis_adeti) * 100).toFixed(1) : 0;
+                const f3mBadgeClass = getPercentageBadgeClass(parseFloat(f3mPercentage));
+                rowHTML += `<td><span class="percentage-badge ${f3mBadgeClass}">${f3mPercentage}%</span><small class="d-block text-muted mt-1">${f3mServiceCount}</small></td>`;
+                
+                for (let i = 1; i <= 10; i++) {
+                    const ayKey = `${i}. Ay`;
+                    const ayData = item.ay_sonuclari[ayKey];
+                    
+                    if (ayData && ayData.percentage > 0) {
+                        const badgeClass = getPercentageBadgeClass(ayData.percentage);
+                        rowHTML += `
+                            <td>
+                                <span class="percentage-badge ${badgeClass}">${ayData.percentage}%</span>
+                                <small class="d-block text-muted mt-1">${ayData.count}</small>
+                            </td>`;
+                    } else {
+                        rowHTML += '<td><span class="text-muted">0%</span></td>';
+                    }
+                }
+                
+                row.innerHTML = rowHTML;
+                tableBody.appendChild(row);
+            });
+            
+            // Calculate and display totals
+            calculateMevcutMusteriTotals(data);
+        }
+        
+        function calculateMevcutMusteriTotals(data) {
+            let totalIlkServis = 0;
+            let totalF3MPercent = 0;
+            let totalF3MCount = 0;
+            let totalF3MService = 0;
+            let monthTotals = Array(10).fill(0);
+            let monthCounts = Array(10).fill(0);
+            let monthServiceCounts = Array(10).fill(0);
+            
+            data.forEach(item => {
+                totalIlkServis += item.ilk_servis_adeti;
+                
+                // F3M calculation
+                for (let i = 1; i <= 3; i++) {
+                    const ayKey = `${i}. Ay`;
+                    const ayData = item.ay_sonuclari[ayKey];
+                    if (ayData) {
+                        totalF3MService += ayData.count || 0;
+                    }
+                }
+                
+                // Monthly totals
+                for (let i = 1; i <= 10; i++) {
+                    const ayKey = `${i}. Ay`;
+                    const ayData = item.ay_sonuclari[ayKey];
+                    if (ayData && ayData.percentage > 0) {
+                        monthTotals[i-1] += ayData.percentage;
+                        monthCounts[i-1]++;
+                        monthServiceCounts[i-1] += ayData.count || 0;
+                    }
+                }
+            });
+            
+            // Update footer
+            const totalIlkServisEl = document.getElementById('totalIlkServis');
+            if (totalIlkServisEl) totalIlkServisEl.innerHTML = `<strong>${totalIlkServis.toLocaleString()}</strong>`;
+            
+            const avgF3M = totalIlkServis > 0 ? ((totalF3MService / totalIlkServis) * 100).toFixed(1) : 0;
+            const totalF3MEl = document.getElementById('totalF3MMevcut');
+            if (totalF3MEl) totalF3MEl.innerHTML = `<strong>${avgF3M}%</strong><br><small>(${totalF3MService})</small>`;
+            
+            for (let i = 0; i < 10; i++) {
+                const avgPercent = monthCounts[i] > 0 ? (monthTotals[i] / monthCounts[i]).toFixed(1) : 0;
+                const totalEl = document.getElementById(`totalMevcut${i+1}Ay`);
+                if (totalEl) totalEl.innerHTML = `<strong>${avgPercent}%</strong><br><small>(${monthServiceCounts[i]})</small>`;
+            }
+        }
+        
+        async function exportToExcel() {
+            try {
+                showLoading();
+                
+                const cityFilter = document.getElementById('cityFilter').value;
+                const productFilter = document.getElementById('productFilter').value;
+                
+                let yeniData = [];
+                let mevcutData = [];
+                
+                // Offline modda - embedded data kullan
+                if (window.EMBEDDED_DASHBOARD_DATA) {
+                    console.log('📊 Embedded mod: Ham veri export ediliyor');
+                    
+                    // Seçili filtreye göre veri al
+                    const filterKey = getFilterKey(cityFilter, productFilter);
+                    const filteredData = window.EMBEDDED_DASHBOARD_DATA.filters[filterKey];
+                    
+                    if (filteredData) {
+                        // Yeni müşteri ham verisi (Sadece SUBS_MONTAGE_DATE >= 2025-09)
+                        yeniData = (filteredData.yeni_musteri?.raw_data || []).filter(row => {
+                            return row.SUBS_MONTAGE_DATE && row.SUBS_MONTAGE_DATE >= '2025-09';
+                        });
+                    
+                        // Mevcut müşteri ham verisi (Sadece SUBS_FIRST_SERVICE_MONTH >= 2025-09)
+                        mevcutData = (filteredData.mevcut_musteri?.raw_data || []).filter(row => {
+                            return row.SUBS_FIRST_SERVICE_MONTH && row.SUBS_FIRST_SERVICE_MONTH >= '2025-09';
+                        });
+                        
+                        console.log(`✅ Filtrelenmiş veri (Montaj/İlk Servis >= 2025-09): Yeni=${yeniData.length}, Mevcut=${mevcutData.length}`);
+                    } else {
+                        console.warn('Seçili filtre için veri bulunamadı:', filterKey);
+                    }
+                }
+                // Offline modda - window.fullImportedData varsa kullan
+                else if (window.fullImportedData) {
+                    console.log('📊 Offline mod: JSON\'dan ham veri export ediliyor');
+                    
+                    // Yeni müşteri ham verisi (Sadece SUBS_MONTAGE_DATE >= 2025-09)
+                    yeniData = (window.fullImportedData.yeni_musteri.raw_data || []).filter(row => {
+                        let include = row.SUBS_MONTAGE_DATE && row.SUBS_MONTAGE_DATE >= '2025-09';
+                        if (include && cityFilter && cityFilter !== 'all') {
+                            include = row.CITY === cityFilter;
+                    }
+                        if (include && productFilter && productFilter !== 'all') {
+                            include = row.PRODUCT_NAME === productFilter;
+                        }
+                        return include;
+                    });
+                    
+                    // Mevcut müşteri ham verisi (Sadece SUBS_FIRST_SERVICE_MONTH >= 2025-09)
+                    mevcutData = (window.fullImportedData.mevcut_musteri.raw_data || []).filter(row => {
+                        let include = row.SUBS_FIRST_SERVICE_MONTH && row.SUBS_FIRST_SERVICE_MONTH >= '2025-09';
+                        if (include && cityFilter && cityFilter !== 'all') {
+                            include = row.CITY === cityFilter;
+                        }
+                        if (include && productFilter && productFilter !== 'all') {
+                            include = row.PRODUCT_NAME === productFilter;
+                    }
+                        return include;
+                    });
+                    
+                    console.log(`✅ Filtrelenmiş veri (Montaj/İlk Servis >= 2025-09): Yeni=${yeniData.length}, Mevcut=${mevcutData.length}`);
+                }
+                // Online modda - API'den çek
+                else {
+                    console.log('🌐 Online mod: API\'den ham veri çekiliyor');
+                    
+                    const yeniResponse = await fetch(`/api/export-raw-data?city=${cityFilter}&product=${productFilter}`);
+                    const yeniResult = await yeniResponse.json();
+                    
+                    const mevcutResponse = await fetch(`/api/export-raw-data-mevcut?city=${cityFilter}&product=${productFilter}`);
+                    const mevcutResult = await mevcutResponse.json();
+                    
+                    if (yeniResult.error || mevcutResult.error) {
+                        alert('Veri çekilirken hata oluştu');
+                        hideLoading();
+                        return;
+                    }
+                    
+                    // Sadece SUBS_MONTAGE_DATE/SUBS_FIRST_SERVICE_MONTH >= 2025-09 filtrele
+                    yeniData = (yeniResult.data || []).filter(row => 
+                        row.SUBS_MONTAGE_DATE && row.SUBS_MONTAGE_DATE >= '2025-09'
+                    );
+                    mevcutData = (mevcutResult.data || []).filter(row => 
+                        row.SUBS_FIRST_SERVICE_MONTH && row.SUBS_FIRST_SERVICE_MONTH >= '2025-09'
+                    );
+                    
+                    console.log(`✅ API verisi (Montaj/İlk Servis >= 2025-09): Yeni=${yeniData.length}, Mevcut=${mevcutData.length}`);
+                }
+                
+                // Excel oluştur
+                const wb = XLSX.utils.book_new();
+                
+                if (yeniData.length > 0) {
+                    const yeniWs = XLSX.utils.json_to_sheet(yeniData);
+                    XLSX.utils.book_append_sheet(wb, yeniWs, 'Yeni Müşteri');
+                }
+                
+                if (mevcutData.length > 0) {
+                    const mevcutWs = XLSX.utils.json_to_sheet(mevcutData);
+                    XLSX.utils.book_append_sheet(wb, mevcutWs, 'Mevcut Müşteri');
+                }
+                
+                if (yeniData.length === 0 && mevcutData.length === 0) {
+                    alert('Export edilecek veri bulunamadı (Montaj/İlk Servis >= 2025-09).');
+                    hideLoading();
+                    return;
+                }
+                
+                XLSX.writeFile(wb, `Kronik_Servis_Ham_Data_${new Date().toISOString().slice(0,10)}.xlsx`);
+                
+                hideLoading();
+                
+                alert(`✅ Excel export başarılı!\n\n• Yeni Müşteri: ${yeniData.length} satır\n• Mevcut Müşteri: ${mevcutData.length} satır\n\nFiltre: Montaj/İlk Servis >= 2025-09\n(Montaj, İlk Servis, Tekrar Servisler dahil - TÜM AYLAR)`);
+                
+            } catch (error) {
+                alert('Excel oluşturulurken hata oluştu: ' + error.message);
+                console.error('Excel export error:', error);
+                hideLoading();
+            }
+        }
+        
+        async function exportToPDF() {
+            if (!currentData || !currentData.monthly_data || currentData.monthly_data.length === 0) {
+                alert('Dışa aktarılacak veri bulunamadı.');
+                return;
+            }
+            
+            try {
+                const originalButton = event.target.closest('button');
+                const originalHTML = originalButton.innerHTML;
+                originalButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                originalButton.disabled = true;
+                
+                const element = document.querySelector('.container-fluid');
+                const canvas = await html2canvas(element, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false,
+                    backgroundColor: '#f8f9fa'
+                });
+                
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                const imgWidth = 210;
+                const pageHeight = 297;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+                
+                const imgData = canvas.toDataURL('image/png');
+                
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                const analysisName = currentAnalysisType === 'yeni' ? 'Yeni_Musteri' : 'Mevcut_Musteri';
+                const fileName = `Kronik_Servis_Analizi_${analysisName}_${new Date().toISOString().slice(0,10)}.pdf`;
+                
+                pdf.save(fileName);
+                
+                originalButton.innerHTML = originalHTML;
+                originalButton.disabled = false;
+                
+            } catch (error) {
+                console.error('PDF export error:', error);
+                alert('PDF oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.');
+                
+                const button = event.target.closest('button');
+                button.innerHTML = '<i class="fas fa-file-pdf" style="font-size: 22px; color: #D32F2F;"></i>';
+                button.disabled = false;
+            }
+        }
+        
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        function showError(message) {
+            // Offline modda özel mesaj göster
+            if (message.includes('Failed to fetch') || message.includes('NetworkError')) {
+                message = '⚠️ Backend bağlantısı yok (Offline Mod)\n\n' +
+                         '📤 Lütfen turuncu "JSON İçeri Aktar" butonunu kullanarak\n' +
+                         'daha önce export edilmiş bir JSON dosyası yükleyin.\n\n' +
+                         'Veya backend\'i başlatın:\n' +
+                         'cd "2. WEB UYGULAMA" && python app.py';
+            }
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('errorMessage').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+        }
+        
+        function hideError() {
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+        
+        // JSON Export fonksiyonu kaldırıldı - sadece JSON İçe Aktar kullanılıyor
+        
+        // JSON Import fonksiyonu
+        function importFromJSON(event) {
+            const file = event.target.files[0];
+            if (!file) {
+                return;
+            }
+            
+            // Dosya tipini kontrol et
+            if (!file.name.endsWith('.json')) {
+                alert('Lütfen geçerli bir JSON dosyası seçin.');
+                return;
+            }
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    // JSON'u parse et
+                    const importedData = JSON.parse(e.target.result);
+                    
+                    console.log('JSON parse edildi:', importedData);
+                    
+                    // Veri yapısını kontrol et - birden fazla format destekle
+                    let dataToUse = null;
+                    let analysisType = currentAnalysisType || 'yeni';
+                    let rawData = null;
+                    
+                    // Format 1: Yeni kronikservis.json formatı (yeni_musteri + mevcut_musteri)
+                    if (importedData.yeni_musteri && importedData.mevcut_musteri) {
+                        console.log('Format 1 tespit edildi: kronikservis.json (tam format)');
+                        
+                        // Hangi tab aktif ona göre veri seç
+                        if (analysisType === 'yeni') {
+                            dataToUse = {
+                                monthly_data: importedData.yeni_musteri.monthly_data,
+                                top_product_name: importedData.yeni_musteri.summary.top_product_name,
+                                top_product_count: importedData.yeni_musteri.summary.top_product_count,
+                                total_unique_montaj: importedData.yeni_musteri.summary.total_unique_montaj
+                            };
+                            rawData = importedData.yeni_musteri.raw_data;
+                        } else {
+                            dataToUse = {
+                                monthly_data: importedData.mevcut_musteri.monthly_data,
+                                top_product_name: importedData.mevcut_musteri.summary.top_product_name,
+                                top_product_count: importedData.mevcut_musteri.summary.top_product_count,
+                                total_ilk_servis: importedData.mevcut_musteri.summary.total_ilk_servis
+                            };
+                            rawData = importedData.mevcut_musteri.raw_data;
+                        }
+                        
+                        // Tüm veriyi sakla (tab değiştirme için)
+                        window.fullImportedData = importedData;
+                    }
+                    // Format 2: Export edilmiş format (data wrapper ile)
+                    else if (importedData.data && importedData.data.monthly_data) {
+                        dataToUse = importedData.data;
+                        analysisType = importedData.analysis_type || 'yeni';
+                        rawData = importedData.data.raw_data || null;
+                        console.log('Format 2 tespit edildi: Export edilmiş format');
+                    }
+                    // Format 3: Doğrudan API response formatı
+                    else if (importedData.monthly_data) {
+                        dataToUse = importedData;
+                        analysisType = 'yeni';
+                        rawData = importedData.raw_data || null;
+                        console.log('Format 3 tespit edildi: API response formatı');
+                    }
+                    // Format 4: Eski format kontrolü
+                    else if (Array.isArray(importedData)) {
+                        dataToUse = { monthly_data: importedData };
+                        analysisType = 'yeni';
+                        console.log('Format 4 tespit edildi: Array formatı');
+                    }
+                    else {
+                        alert('Geçersiz JSON formatı.\n\nBeklenen format:\n{\n  "yeni_musteri": {...},\n  "mevcut_musteri": {...}\n}\n\nveya eski formatlar');
+                        console.error('Desteklenmeyen JSON formatı:', importedData);
+                        return;
+                    }
+                    
+                    // Raw data'yı sakla (Excel export için)
+                    if (rawData) {
+                        window.currentRawData = rawData;
+                        console.log('Ham veri yüklendi:', rawData.length, 'satır');
+                    }
+                    
+                    console.log('JSON import başarılı:', dataToUse);
+                    
+                    // Analiz tipini ayarla
+                    currentAnalysisType = analysisType;
+                    
+                    // Tab'ı değiştir (eğer element varsa)
+                    const yeniTab = document.getElementById('yeni-musteri-tab');
+                    const mevcutTab = document.getElementById('mevcut-musteri-tab');
+                    
+                    if (currentAnalysisType === 'yeni' && yeniTab) {
+                        yeniTab.click();
+                    } else if (currentAnalysisType === 'mevcut' && mevcutTab) {
+                        mevcutTab.click();
+                    }
+                    
+                    // Filtreleri ayarla (eğer varsa)
+                    if (importedData.filters) {
+                        const cityFilter = document.getElementById('cityFilter');
+                        const productFilter = document.getElementById('productFilter');
+                        
+                        if (importedData.filters.city && cityFilter) {
+                            cityFilter.value = importedData.filters.city;
+                        }
+                        if (importedData.filters.product && productFilter) {
+                            productFilter.value = importedData.filters.product;
+                        }
+                    }
+                    
+                    // Verileri göster
+                    currentData = dataToUse;
+                    
+                    // Hata/Offline mesajlarını gizle
+                    hideError();
+                    
+                    // Son güncelleme tarihini göster
+                    const lastUpdateInfo = document.getElementById('lastUpdateInfo');
+                    if (lastUpdateInfo) {
+                        if (importedData.export_date) {
+                            const exportDate = new Date(importedData.export_date);
+                            lastUpdateInfo.innerHTML = 
+                                `Son veri güncelleme tarihi: <strong>${exportDate.toLocaleDateString('tr-TR')} ${exportDate.toLocaleTimeString('tr-TR')}</strong>`;
+                        } else {
+                            lastUpdateInfo.innerHTML = 
+                                `Son veri güncelleme tarihi: <strong>${new Date().toLocaleDateString('tr-TR')} ${new Date().toLocaleTimeString('tr-TR')}</strong>`;
+                        }
+                    }
+                    
+                    // Verileri görüntüle
+                    if (currentAnalysisType === 'yeni') {
+                        displayResults(dataToUse);
+                        if (dataToUse.monthly_data) {
+                            displayAutoInsights(dataToUse.monthly_data, dataToUse.top_product_name, dataToUse.top_product_count, 'yeni');
+                        }
+                    } else {
+                        displayMevcutMusteriResults(dataToUse);
+                        if (dataToUse.monthly_data) {
+                            displayAutoInsights(dataToUse.monthly_data, dataToUse.top_product_name, dataToUse.top_product_count, 'mevcut');
+                        }
+                    }
+                    
+                    // Başarı mesajı
+                    const recordCount = dataToUse.monthly_data ? dataToUse.monthly_data.length : 0;
+                    alert(`JSON dosyası başarıyla yüklendi!\n\n${recordCount} aylık veri görüntüleniyor.`);
+                    
+                } catch (error) {
+                    console.error('JSON parse error:', error);
+                    alert('JSON dosyası okunamadı. Lütfen geçerli bir dosya seçin.\n\nHata: ' + error.message);
+                }
+            };
+            
+            reader.onerror = function() {
+                alert('Dosya okuma hatası oluştu.');
+            };
+            
+            reader.readAsText(file);
+            
+            // Input'u temizle (aynı dosyayı tekrar seçebilmek için)
+            event.target.value = '';
+        }
+        
+        // JSON Export butonunu Excel butonunun yanına ekle
+        // JSON Export butonu kaldırıldı - sadece JSON İçe Aktar kullanılıyor
+    </script>
+    
+    <!-- EMBEDDED_DATA_PLACEHOLDER -->
+    
+    <script>
+        // Embedded veriyi kontrol et ve yükle
+        (function() {
+            if (window.EMBEDDED_DASHBOARD_DATA) {
+                console.log('[INFO] Embedded data bulundu, otomatik yükleniyor...');
+                
+                try {
+                    const embeddedData = window.EMBEDDED_DASHBOARD_DATA;
+                    
+                    // Yeni Müşteri sekmesi için veriyi yükle
+                    if (embeddedData.yeni_musteri) {
+                        console.log('[INFO] Yeni Müşteri embedded verisi yükleniyor...');
+                        
+                        // Global değişkenlere ata
+                        currentData = embeddedData.yeni_musteri;
+                        currentAnalysisType = 'yeni';
+                        
+                        // Taşeron ve Bölge verilerini sakla
+                        window.currentTaseronStats = {
+                            top_2: embeddedData.yeni_musteri.taseron_top_2 || [],
+                            bottom_2: embeddedData.yeni_musteri.taseron_bottom_2 || []
+                        };
+                        
+                        window.currentBolgeStats = {
+                            top_2: embeddedData.yeni_musteri.bolge_top_2 || [],
+                            bottom_2: embeddedData.yeni_musteri.bolge_bottom_2 || []
+                        };
+                        
+                        // Yeni Müşteri sekmesini aktif et
+                        const yeniTab = document.getElementById('yeni-musteri-tab');
+                        if (yeniTab) {
+                            yeniTab.click();
+                        }
+                        
+                        // Verileri göster
+                        displayEmbeddedData(embeddedData.yeni_musteri, 'yeni');
+                    }
+                    
+                    // Mevcut Müşteri için de hazırla
+                    if (embeddedData.mevcut_musteri) {
+                        console.log('[INFO] Mevcut Müşteri embedded verisi hazırlandı.');
+                    }
+                    
+                    // Son güncelleme bilgisini göster
+                    const lastUpdateInfo = document.getElementById('lastUpdateInfo');
+                    if (lastUpdateInfo && embeddedData.generated_at) {
+                        const genDate = new Date(embeddedData.generated_at);
+                        lastUpdateInfo.innerHTML = 
+                            `Son veri güncelleme tarihi: <strong>${genDate.toLocaleDateString('tr-TR')} ${genDate.toLocaleTimeString('tr-TR')}</strong>`;
+                    }
+                    
+                    // Hata mesajını gizle
+                    hideError();
+                    
+                    console.log('[OK] Embedded data başarıyla yüklendi!');
+                    
+                } catch (error) {
+                    console.error('[HATA] Embedded data yüklenemedi:', error);
+                }
+            } else {
+                console.log('[INFO] Embedded data bulunamadı, normal mod aktif.');
+            }
+        })();
+        
+        // Embedded veriyi göster (Yeni format için)
+        function displayEmbeddedData(data, analysisType) {
+            console.log('[INFO] Embedded veri gösteriliyor:', analysisType);
+            
+            if (analysisType === 'yeni') {
+                // Kartları güncelle
+                const cards = document.querySelector('#yeni-musteri .summary-cards');
+                if (cards) {
+                    cards.innerHTML = `
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card clickable-card" onclick="alert('Toplam Montaj Sayısı: ${data.montaj_sayisi.toLocaleString()}\\n\\nYeni müşteri montaj servisleri (2025-01-01 itibariyle)')">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-tools"></i></h3>
+                                <p><i class="fas fa-wrench me-2"></i>Toplam Montaj</p>
+                                <h2 class="kpi-value">${data.montaj_sayisi.toLocaleString()}</h2>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card clickable-card" onclick="showTaseronF3MModal('yeni')">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-users"></i></h3>
+                                <p><i class="fas fa-user-friends me-2"></i>Ekip Bazında F3M Oranı</p>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card clickable-card" onclick="showBolgeF3MModal('yeni')">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-map-marked-alt"></i></h3>
+                                <p><i class="fas fa-globe me-2"></i>Bölge Bazında F3M Oranı</p>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-chart-line"></i></h3>
+                                <p><i class="fas fa-percentage me-2"></i>F3M Ortalama Oran</p>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">${data.f3m_percentage}%</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card clickable-card" onclick="alert('En Çok Tekrar Servis Ürün:\\n${data.top_product_name}\\n\\nF3M Servis Sayısı: ${data.top_product_count.toLocaleString()}\\nF3M Oranı: ${data.top_product_percentage}%')">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-box"></i></h3>
+                                <p><i class="fas fa-cube me-2"></i>En Çok Tekrar Servis (Ürün)</p>
+                                <h4 style="font-size: 1.1rem; margin: 0.5rem 0;">${data.top_product_name} ${data.top_product_percentage}%</h4>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                // Tablo alanını temizle (montaj tablosu yok)
+                const tableContainer = document.getElementById('resultsTable');
+                if (tableContainer) {
+                    tableContainer.innerHTML = '<p class="text-center text-muted">Embedded modda detaylı tablo verisi bulunmamaktadır.</p>';
+                }
+                
+            } else if (analysisType === 'mevcut') {
+                // Mevcut Müşteri için benzer yapı
+                const cards = document.querySelector('#mevcut-musteri .summary-cards');
+                if (cards) {
+                    cards.innerHTML = `
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card clickable-card" onclick="alert('Toplam İlk Servis Sayısı: ${data.ilk_servis_sayisi.toLocaleString()}\\n\\nMevcut müşteri ilk servisleri (2025-01-01 itibariyle)')">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-tools"></i></h3>
+                                <p><i class="fas fa-wrench me-2"></i>Toplam İlk Servis</p>
+                                <h2 class="kpi-value">${data.ilk_servis_sayisi.toLocaleString()}</h2>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card clickable-card" onclick="showTaseronF3MModal('mevcut')">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-users"></i></h3>
+                                <p><i class="fas fa-user-friends me-2"></i>Ekip Bazında F3M Oranı</p>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card clickable-card" onclick="showBolgeF3MModal('mevcut')">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-map-marked-alt"></i></h3>
+                                <p><i class="fas fa-globe me-2"></i>Bölge Bazında F3M Oranı</p>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-chart-line"></i></h3>
+                                <p><i class="fas fa-percentage me-2"></i>F3M Ortalama Oran</p>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">${data.f3m_percentage}%</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-card kpi-card clickable-card" onclick="alert('En Çok Tekrar Servis Ürün:\\n${data.top_product_name}\\n\\nF3M Servis Sayısı: ${data.top_product_count.toLocaleString()}\\nF3M Oranı: ${data.top_product_percentage}%')">
+                                <h3 style="font-size: 2rem; margin-bottom: 0.5rem;"><i class="fas fa-box"></i></h3>
+                                <p><i class="fas fa-cube me-2"></i>En Çok Tekrar Servis (Ürün)</p>
+                                <h4 style="font-size: 1.1rem; margin: 0.5rem 0;">${data.top_product_name} ${data.top_product_percentage}%</h4>
+                                <small style="color: rgba(255,255,255,0.7); font-size: 0.85rem;">Detaylar için tıklayın</small>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                // Tablo alanını temizle
+                const tableContainer = document.getElementById('mevcutResultsTable');
+                if (tableContainer) {
+                    tableContainer.innerHTML = '<p class="text-center text-muted">Embedded modda detaylı tablo verisi bulunmamaktadır.</p>';
+                }
+            }
+        }
+        
+        // Modal fonksiyonları
+        function showTaseronF3MModal(analysisType) {
+            const taseronStats = window.currentTaseronStats;
+            
+            if (!taseronStats || (taseronStats.top_2.length === 0 && taseronStats.bottom_2.length === 0)) {
+                alert('Taşeron F3M verileri bulunamadı.');
+                return;
+            }
+            
+            const modalTitle = analysisType === 'yeni' ? 'Ekip Bazında F3M Oranı (Yeni Müşteri - Montaj)' : 'Ekip Bazında F3M Oranı (Mevcut Müşteri - İlk Servis)';
+            const baseText = analysisType === 'yeni' ? 'Montaj' : 'İlk Servis';
+            
+            let modalContent = `
+                <div class="modal fade" id="taseronF3MModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #16488B 0%, #0082CD 100%); color: white;">
+                                <h5 class="modal-title"><i class="fas fa-users me-2"></i>${modalTitle}</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="text-muted mb-4">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    En az 20 ${baseText} yapmış ekiplerin ilk 3 ay (F3M) içindeki tekrar servis oranları
+                                    <br><small class="text-danger"><strong>Not:</strong> Yüksek oran = Daha fazla tekrar servis (Kötü)</small>
+                                </p>
+            `;
+            
+            // İlk 10 ekip tek tabloda (en yüksekten en düşüğe)
+            if (taseronStats.top_2.length > 0) {
+                modalContent += `
+                    <div class="mb-4">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-users me-2"></i>Ekip Bazında F3M Oranları (En Yüksekten En Düşüğe - İlk 10)
+                        </h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Sıra</th>
+                                        <th>Ekip Adı</th>
+                                        <th>${baseText} Sayısı</th>
+                                        <th>F3M Servis Sayısı</th>
+                                        <th>F3M Oranı</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                // Sadece ilk 10 ekibi göster
+                const teamsToShow = taseronStats.top_2.slice(0, 10);
+                const totalTeams = teamsToShow.length;
+                
+                teamsToShow.forEach((taseron, idx) => {
+                    const countKey = analysisType === 'yeni' ? 'montaj_count' : 'ilk_servis_count';
+                    const count = taseron[countKey] || 0;
+                    
+                    // Renk belirleme: Tüm 10 ekip kırmızı
+                    let badgeColor = 'danger'; // Tümü kırmızı
+                    
+                    modalContent += `
+                        <tr>
+                            <td><span class="badge bg-${badgeColor}">${idx + 1}</span></td>
+                            <td><strong>${taseron.name}</strong></td>
+                            <td>${count.toLocaleString()}</td>
+                            <td>${taseron.f3m_services.toLocaleString()}</td>
+                            <td><span class="badge bg-${badgeColor}" style="font-size: 1rem;">${taseron.percentage}%</span></td>
+                        </tr>
+                    `;
+                });
+                
+                modalContent += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            modalContent += `
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Eski modalı kaldır
+            const oldModal = document.getElementById('taseronF3MModal');
+            if (oldModal) {
+                oldModal.remove();
+            }
+            
+            // Yeni modalı ekle
+            document.body.insertAdjacentHTML('beforeend', modalContent);
+            
+            // Modalı göster
+            const modal = new bootstrap.Modal(document.getElementById('taseronF3MModal'));
+            modal.show();
+            
+            // Modal kapandığında DOM'dan kaldır
+            document.getElementById('taseronF3MModal').addEventListener('hidden.bs.modal', function() {
+                this.remove();
+            });
+        }
+        
+        function showBolgeF3MModal(analysisType) {
+            const bolgeStats = window.currentBolgeStats;
+            
+            if (!bolgeStats || (bolgeStats.top_2.length === 0 && bolgeStats.bottom_2.length === 0)) {
+                alert('Bölge F3M verileri bulunamadı.');
+                return;
+            }
+            
+            const modalTitle = analysisType === 'yeni' ? 'Bölge Bazında F3M Oranı (Yeni Müşteri - Montaj)' : 'Bölge Bazında F3M Oranı (Mevcut Müşteri - İlk Servis)';
+            const baseText = analysisType === 'yeni' ? 'Montaj' : 'İlk Servis';
+            
+            let modalContent = `
+                <div class="modal fade" id="bolgeF3MModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #16488B 0%, #0082CD 100%); color: white;">
+                                <h5 class="modal-title"><i class="fas fa-map-marker-alt me-2"></i>${modalTitle}</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="text-muted mb-4">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    En az 20 ${baseText} yapılmış bölgelerin ilk 3 ay (F3M) içindeki tekrar servis oranları
+                                    <br><small class="text-danger"><strong>Not:</strong> Yüksek oran = Daha fazla tekrar servis (Kötü)</small>
+                                </p>
+            `;
+            
+            // Tüm bölgeler tek tabloda (en yüksekten en düşüğe)
+            if (bolgeStats.top_2.length > 0) {
+                modalContent += `
+                    <div class="mb-4">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-map-marked-alt me-2"></i>Bölge Bazında F3M Oranları (En Yüksekten En Düşüğe)
+                        </h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Sıra</th>
+                                        <th>Bölge Adı</th>
+                                        <th>${baseText} Sayısı</th>
+                                        <th>F3M Servis Sayısı</th>
+                                        <th>F3M Oranı</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                const totalRegions = bolgeStats.top_2.length;
+                
+                bolgeStats.top_2.forEach((bolge, idx) => {
+                    const countKey = analysisType === 'yeni' ? 'montaj_count' : 'ilk_servis_count';
+                    const count = bolge[countKey] || 0;
+                    
+                    // Renk belirleme: İlk 2 kırmızı, son 2 yeşil, ortadakiler sarı
+                    let badgeColor = 'warning'; // Varsayılan sarı
+                    if (idx < 2) {
+                        badgeColor = 'danger'; // İlk 2 kırmızı
+                    } else if (idx >= totalRegions - 2) {
+                        badgeColor = 'success'; // Son 2 yeşil
+                    }
+                    
+                    modalContent += `
+                        <tr>
+                            <td><span class="badge bg-${badgeColor}">${idx + 1}</span></td>
+                            <td><strong>${bolge.name}</strong></td>
+                            <td>${count.toLocaleString()}</td>
+                            <td>${bolge.f3m_services.toLocaleString()}</td>
+                            <td><span class="badge bg-${badgeColor}" style="font-size: 1rem;">${bolge.percentage}%</span></td>
+                        </tr>
+                    `;
+                });
+                
+                modalContent += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            modalContent += `
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Eski modalı kaldır
+            const oldModal = document.getElementById('bolgeF3MModal');
+            if (oldModal) {
+                oldModal.remove();
+            }
+            
+            // Yeni modalı ekle
+            document.body.insertAdjacentHTML('beforeend', modalContent);
+            
+            // Modalı göster
+            const modal = new bootstrap.Modal(document.getElementById('bolgeF3MModal'));
+            modal.show();
+            
+            // Modal kapandığında DOM'dan kaldır
+            document.getElementById('bolgeF3MModal').addEventListener('hidden.bs.modal', function() {
+                this.remove();
+            });
+        }
+        
+        // Filtre kombinasyon anahtarı oluştur
+        function getFilterKey(regionId, productName) {
+            return `${regionId}_${productName}`;
+        }
+        
+        // Filtreleri yükle (embedded data'dan)
+        function loadFiltersFromEmbedded() {
+            if (!window.EMBEDDED_DASHBOARD_DATA) return;
+            
+            const regions = window.EMBEDDED_DASHBOARD_DATA.regions || [];
+            const products = window.EMBEDDED_DASHBOARD_DATA.products || [];
+            
+            // Bölge dropdown'ını doldur
+            const citySelect = document.getElementById('cityFilter');
+            if (citySelect && regions.length > 0) {
+                citySelect.innerHTML = '<option value="all">Tüm Bölgeler</option>';
+                regions.forEach(region => {
+                    const option = document.createElement('option');
+                    // ID'deki tireleri alt çizgiye çevir (backend ile uyumlu olması için)
+                    option.value = region.id.replace(/-/g, '_');
+                    option.textContent = region.name;
+                    citySelect.appendChild(option);
+                });
+                console.log(`[OK] ${regions.length} bölge yüklendi`);
+            }
+            
+            // Ürün grupları dropdown'ını doldur
+            const productSelect = document.getElementById('productFilter');
+            if (productSelect) {
+                productSelect.innerHTML = '<option value="all">Tüm Ürünler</option>';
+                
+                // Ürün gruplarını ekle
+                const productGroups = ['GE-DSC', 'CLIMAX-IQ', 'Kamera'];
+                productGroups.forEach(group => {
+                    const option = document.createElement('option');
+                    option.value = group;
+                    option.textContent = group;
+                    productSelect.appendChild(option);
+                });
+                console.log(`[OK] ${productGroups.length} ürün grubu yüklendi`);
+            }
+        }
+        
+        // Filtre değiştiğinde veriyi güncelle
+        function loadDataFromEmbedded() {
+            if (!window.EMBEDDED_DASHBOARD_DATA || !window.EMBEDDED_DASHBOARD_DATA.filters) {
+                console.log('[UYARI] Embedded filtre verisi bulunamadı');
+                return;
+            }
+            
+            const cityFilter = document.getElementById('cityFilter').value;
+            const productFilter = document.getElementById('productFilter').value;
+            
+            const filterKey = getFilterKey(cityFilter, productFilter);
+            console.log(`[INFO] Filtre anahtarı: ${filterKey}`);
+            console.log(`[DEBUG] Seçilen bölge: "${cityFilter}", Seçilen ürün: "${productFilter}"`);
+            console.log(`[DEBUG] Mevcut filter key'ler:`, Object.keys(window.EMBEDDED_DASHBOARD_DATA.filters));
+            
+            const filterData = window.EMBEDDED_DASHBOARD_DATA.filters[filterKey];
+            
+            if (!filterData) {
+                console.log(`[UYARI] ${filterKey} için veri bulunamadı, varsayılan veri gösteriliyor`);
+                console.log(`[DEBUG] Aranan key: "${filterKey}"`);
+                // Varsayılan veriyi göster
+                const defaultData = window.EMBEDDED_DASHBOARD_DATA.filters['all_all'];
+                if (defaultData) {
+                    loadCombinationData(defaultData);
+                }
+                return;
+            }
+            
+            console.log(`[OK] ${filterKey} verisi yükleniyor...`);
+            console.log(`[DEBUG] Yeni Müşteri montaj adeti: ${filterData.yeni_musteri.total_unique_montaj}`);
+            loadCombinationData(filterData);
+        }
+        
+        // Kombinasyon verisini yükle ve göster
+        function loadCombinationData(combinationData) {
+            if (currentAnalysisType === 'yeni') {
+                currentData = combinationData.yeni_musteri;
+                
+                // Taşeron ve Bölge verilerini sakla
+                window.currentTaseronStats = {
+                    top_2: combinationData.yeni_musteri.taseron_top_2 || [],
+                    bottom_2: combinationData.yeni_musteri.taseron_bottom_2 || []
+                };
+                
+                window.currentBolgeStats = {
+                    top_2: combinationData.yeni_musteri.bolge_top_2 || [],
+                    bottom_2: combinationData.yeni_musteri.bolge_bottom_2 || []
+                };
+                
+                displayResults(combinationData.yeni_musteri);
+            } else {
+                currentData = combinationData.mevcut_musteri;
+                
+                // Taşeron ve Bölge verilerini sakla
+                window.currentTaseronStats = {
+                    top_2: combinationData.mevcut_musteri.taseron_top_2 || [],
+                    bottom_2: combinationData.mevcut_musteri.taseron_bottom_2 || []
+                };
+                
+                window.currentBolgeStats = {
+                    top_2: combinationData.mevcut_musteri.bolge_top_2 || [],
+                    bottom_2: combinationData.mevcut_musteri.bolge_bottom_2 || []
+                };
+                
+                displayMevcutMusteriResults(combinationData.mevcut_musteri);
+            }
+        }
+        
+        // Sekme değiştirme event listener'ı ekle ve ilk veriyi yükle
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[INFO] Sayfa yüklendi, embedded veri kontrol ediliyor...');
+            
+            // Filtreleri yükle
+            if (window.EMBEDDED_DASHBOARD_DATA) {
+                loadFiltersFromEmbedded();
+            }
+            
+            // İlk yüklemede Yeni Müşteri verisini göster
+            if (window.EMBEDDED_DASHBOARD_DATA && window.EMBEDDED_DASHBOARD_DATA.filters) {
+                console.log('[OK] Embedded veri bulundu, Yeni Müşteri verisi yükleniyor...');
+                
+                currentAnalysisType = 'yeni';
+                
+                // Varsayılan veriyi yükle (all_all)
+                const defaultData = window.EMBEDDED_DASHBOARD_DATA.filters['all_all'];
+                if (defaultData) {
+                    currentData = defaultData.yeni_musteri;
+                    
+                    // Son güncelleme tarihini göster
+                    const lastUpdateInfo = document.getElementById('lastUpdateInfo');
+                    if (lastUpdateInfo && window.EMBEDDED_DASHBOARD_DATA.generated_at) {
+                        const genDate = new Date(window.EMBEDDED_DASHBOARD_DATA.generated_at);
+                        lastUpdateInfo.innerHTML = 
+                            `Son veri güncelleme tarihi: <strong>${genDate.toLocaleDateString('tr-TR')} ${genDate.toLocaleTimeString('tr-TR')}</strong>`;
+                    }
+                    
+                    // Taşeron ve Bölge verilerini sakla
+                    window.currentTaseronStats = {
+                        top_2: defaultData.yeni_musteri.taseron_top_2 || [],
+                        bottom_2: defaultData.yeni_musteri.taseron_bottom_2 || []
+                    };
+                    
+                    window.currentBolgeStats = {
+                        top_2: defaultData.yeni_musteri.bolge_top_2 || [],
+                        bottom_2: defaultData.yeni_musteri.bolge_bottom_2 || []
+                    };
+                    
+                    // Offline Mod mesajını gizle
+                    const offlineAlert = document.querySelector('.alert-info');
+                    if (offlineAlert) {
+                        offlineAlert.style.display = 'none';
+                    }
+                    
+                    // Veriyi göster
+                    displayResults(defaultData.yeni_musteri);
+                    
+                    console.log('[OK] Yeni Müşteri verisi başarıyla yüklendi!');
+                }
+            } else {
+                console.log('[UYARI] Embedded veri bulunamadı, offline mod aktif.');
+            }
+            
+            // Mevcut Müşteri sekmesi
+            const mevcutTab = document.getElementById('mevcut-musteri-tab');
+            if (mevcutTab) {
+                mevcutTab.addEventListener('click', function() {
+                    console.log('[INFO] Mevcut Müşteri sekmesi tıklandı');
+                    currentAnalysisType = 'mevcut';
+                    
+                    // Embedded data varsa filtrelenmiş veriyi yükle
+                    if (window.EMBEDDED_DASHBOARD_DATA && window.EMBEDDED_DASHBOARD_DATA.filters) {
+                        loadDataFromEmbedded();
+                    }
+                });
+            }
+            
+            // Yeni Müşteri sekmesi
+            const yeniTab = document.getElementById('yeni-musteri-tab');
+            if (yeniTab) {
+                yeniTab.addEventListener('click', function() {
+                    console.log('[INFO] Yeni Müşteri sekmesi tıklandı');
+                    currentAnalysisType = 'yeni';
+                    
+                    // Embedded data varsa filtrelenmiş veriyi yükle
+                    if (window.EMBEDDED_DASHBOARD_DATA && window.EMBEDDED_DASHBOARD_DATA.filters) {
+                        loadDataFromEmbedded();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
+
